@@ -44,7 +44,7 @@ export function BeforeAfterCompare({ originalUrl, fileName, concept }) {
           <strong style={{ fontSize: '1.02rem' }}>Before &amp; After Comparison</strong>
           <div style={{ fontSize: '0.84rem', color: 'var(--text-slate)' }}>
             {hasLiveAiImage
-              ? 'Compare your original photograph with the live AI-generated RoomRevive LoRA redesign.'
+              ? 'Compare your original photograph with the live AI-generated interior redesign.'
               : 'Compare your original photograph with the simulated style & palette concept preview.'}
           </div>
         </div>

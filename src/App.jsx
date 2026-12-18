@@ -226,7 +226,7 @@ export function App() {
                 <span className={serviceMode.isDemoMode ? 'badge-amber' : 'badge-sage'}>
                   {serviceMode.isDemoMode
                     ? 'Demo Mode • Simulated AI Previews'
-                    : 'Live AI • RoomRevive LoRA'}
+                    : 'Live AI Connected'}
                 </span>
               </div>
 

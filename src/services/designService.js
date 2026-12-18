@@ -57,15 +57,17 @@ export function getServiceModeInfo(liveStatus = cachedLiveHealth) {
     const modelName = liveStatus?.model || 'RoomRevive AI Model';
     return {
       isDemoMode: false,
+      provider: liveStatus?.provider || 'external-api',
       label: 'Live AI Connected',
-      description: `Powered by ${modelName} via Hugging Face Space.`,
+      description: `Powered by ${modelName}.`,
     };
   }
   return {
     isDemoMode: true,
+    provider: 'demo-mode',
     label: 'Demo Mode (No AI Backend Configured)',
     description:
-      'No Hugging Face Space URL is configured yet. Room uploads and pixel checks run locally in your browser, and design previews are simulated examples.',
+      'No AI provider keys are configured yet on Vercel. Room uploads and pixel checks run locally in your browser, and design previews are simulated examples.',
   };
 }
 
@@ -139,10 +141,12 @@ function resolveApiEndpoint(path) {
 export async function analyzeRoomPhoto({ imageMeta, preferences }) {
   if (isAiConfigured()) {
     const endpoint = resolveApiEndpoint(AI_INTEGRATION_CONFIG.analyzePath);
+    const imageDataUrl = await prepareImageForApi(imageMeta.previewUrl, 512);
     const response = await fetch(endpoint, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({
+        imageDataUrl,
         imageMeta: {
           width: imageMeta.width,
           height: imageMeta.height,
@@ -233,7 +237,7 @@ export async function analyzeRoomPhoto({ imageMeta, preferences }) {
 export async function generateDesignConcept({ imageMeta, analysis, preferences, variationIndex = 1 }) {
   if (isAiConfigured()) {
     const endpoint = resolveApiEndpoint(AI_INTEGRATION_CONFIG.generatePath);
-    const imageDataUrl = await prepareImageForApi(imageMeta.previewUrl);
+    const imageDataUrl = await prepareImageForApi(imageMeta.previewUrl, 512);
     const response = await fetch(endpoint, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },

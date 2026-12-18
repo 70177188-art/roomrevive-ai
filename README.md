@@ -54,19 +54,22 @@ npm run dev
 
 ---
 
-## Environment Variables & Live Hugging Face AI Setup
+## Environment Variables & Free Live AI Setup (Cloudflare Workers AI)
 
-By default, RoomRevive AI runs in **Demo Mode** if no AI backend is configured.
+By default, RoomRevive AI runs in **Demo Mode** if no AI provider is configured.
 
-To enable **Live AI Redesign Generation** on Vercel using your custom LoRA model (`Vaneeza090706/roomrevive-interior-lora`):
+To enable **100% Free Live AI Vision Analysis & Room Redesigns** on Vercel (no credit card required, 10,000 free Neurons/day via Cloudflare Workers AI):
 
-1. **Create a Hugging Face Space** (Gradio SDK) using the files in the sibling `../huggingface/` folder (`app.py`, `requirements.txt`, `README.md`). Select **ZeroGPU** or GPU hardware so Stable Diffusion 1.5 + LoRA runs fast.
-2. **Add Environment Variables in Vercel** (*Project Settings → Environment Variables*):
-   - `HF_SPACE_URL` = Your Space's direct URL (e.g., `https://vaneeza090706-roomrevive-ai.hf.space`)
-   - `HF_TOKEN` *(optional)* = Your Hugging Face access token if your Space is Private
-3. **Redeploy on Vercel:** The `/api/health`, `/api/rooms/analyze`, and `/api/rooms/generate-concept` serverless functions will automatically switch the app from Demo Mode to **Live AI Connected**.
+1. **Create a free Cloudflare account** at [dash.cloudflare.com](https://dash.cloudflare.com/).
+2. **Copy your Account ID** (shown on the right sidebar of your Cloudflare dashboard) and create an **API Token** (*My Profile → API Tokens → Create Token → "Workers AI" template*, or custom token with **Account → Workers AI → Edit/Read** permission).
+3. **Add Environment Variables in Vercel** (*Project Settings → Environment Variables*):
+   - `CLOUDFLARE_ACCOUNT_ID` = your Cloudflare Account ID
+   - `CLOUDFLARE_API_TOKEN` = your Cloudflare Workers AI API Token
+4. **Redeploy on Vercel:** The `/api/health`, `/api/rooms/analyze` (Llama 3.2 Vision), and `/api/rooms/generate-concept` (Stable Diffusion v1.5 Img2Img) serverless functions will automatically switch the site from Demo Mode to **Live AI Connected**.
 
-- **Security reminder:** Keep `HF_SPACE_URL` and `HF_TOKEN` as server-side Vercel environment variables (not `VITE_*`), and never commit `.env` files to GitHub.
+*(Optional alternative: if you host a Hugging Face Gradio Space later, set `HF_SPACE_URL` and optional `HF_TOKEN` instead.)*
+
+- **Security reminder:** Keep all API tokens as server-side Vercel environment variables (never prefix secret tokens with `VITE_*`), and never commit `.env` files to GitHub.
 
 ---
 

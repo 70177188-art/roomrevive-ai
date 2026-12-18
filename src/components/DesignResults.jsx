@@ -145,7 +145,11 @@ export function DesignResults({
                   </h3>
                   <span className="badge-sage">
                     <SparklesIcon size={13} />
-                    {concept.isSimulated ? 'Simulated Guide' : 'RoomRevive LoRA'}
+                    {concept.isSimulated
+                      ? 'Simulated Guide'
+                      : concept.provider === 'cloudflare-workers-ai'
+                        ? 'Cloudflare Workers AI'
+                        : 'RoomRevive LoRA'}
                   </span>
                 </div>
 

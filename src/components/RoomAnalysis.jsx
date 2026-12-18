@@ -65,7 +65,7 @@ export function RoomAnalysis({
                 </strong>{' '}
                 {analysis.isSimulated
                   ? 'This panel displays real pixel dimensions from your uploaded image alongside simulated AI interior insights. '
-                  : 'Connected to RoomRevive LoRA pre-analysis with real pixel metadata from your uploaded photo. '}
+                  : 'Connected to live AI room inspection with real pixel metadata from your uploaded photo. '}
                 {analysis.measurementDisclaimer}
               </div>
             </div>
