@@ -27,7 +27,7 @@ function buildInteriorPrompt(preferences, variationIndex) {
 }
 
 async function generateWithCloudflare({ accountId, apiToken, imageDataUrl, preferences, variationIndex }) {
-  const endpoint = `https://api.cloudflare.com/client/v4/accounts/${accountId}/ai/run/@cf/runwayml/stable-diffusion-v1-5-img2img`;
+  const endpoint = `https://api.cloudflare.com/client/v4/accounts/${accountId}/ai/run/@cf/black-forest-labs/flux-2-klein-9b`;
   const pureBase64 = imageDataUrl.includes(',') ? imageDataUrl.split(',')[1] : imageDataUrl;
   const prompt = buildInteriorPrompt(preferences, variationIndex);
   const strength = Math.min(0.76, 0.58 + ((Number(variationIndex) - 1) % 4) * 0.05);
@@ -177,7 +177,7 @@ export default async function handler(req, res) {
   try {
     const provider = cloudflareReady ? 'cloudflare-workers-ai' : 'huggingface-space';
     const modelLabel = cloudflareReady
-      ? '@cf/runwayml/stable-diffusion-v1-5-img2img'
+      ? '@cf/black-forest-labs/flux-2-klein-9b'
       : 'Vaneeza090706/roomrevive-interior-lora';
 
     const { generatedImageUrl, promptUsed } = cloudflareReady
