@@ -26,81 +26,86 @@ function buildInteriorPrompt(preferences, variationIndex) {
   );
 }
 
-async function generateWithCloudflare({ accountId, apiToken, imageDataUrl, preferences, variationIndex }) {
-  const endpoint = `https://api.cloudflare.com/client/v4/accounts/${accountId}/ai/run/@cf/black-forest-labs/flux-2-klein-9b`;
-  const pureBase64 = imageDataUrl.includes(',') ? imageDataUrl.split(',')[1] : imageDataUrl;
-  const prompt = buildInteriorPrompt(preferences, variationIndex);
-  const strength = Math.min(0.76, 0.58 + ((Number(variationIndex) - 1) % 4) * 0.05);
 
+async function generateWithCloudflare({
+  accountId,
+  apiToken,
+  imageDataUrl,
+  preferences,
+  variationIndex
+}) {
+  const endpoint = `https://api.cloudflare.com/client/v4/accounts/${accountId}/ai/run/@cf/black-forest-labs/flux-2-klein-9b`;
+
+  const prompt = buildInteriorPrompt(preferences, variationIndex);
+
+  // Convert uploaded room image into binary data
+  const pureBase64 = imageDataUrl.includes(",")
+    ? imageDataUrl.split(",")[1]
+    : imageDataUrl;
+
+  const mimeType =
+    imageDataUrl.match(/^data:(image\/[^;]+);base64,/)?.[1] ||
+    "image/png";
+
+  const imageBuffer = Buffer.from(pureBase64, "base64");
+
+  // Create multipart form data
+  const formData = new FormData();
+
+  formData.append("prompt", prompt);
+  formData.append(
+    "input_image_0",
+    new Blob([imageBuffer], { type: mimeType }),
+    "room-image.png"
+  );
+
+  formData.append("width", "1024");
+  formData.append("height", "1024");
+  formData.append("guidance", "7.5");
+
+  // Send request to Cloudflare
   const response = await fetch(endpoint, {
-    method: 'POST',
+    method: "POST",
     headers: {
-      Authorization: `Bearer ${apiToken}`,
-      'Content-Type': 'application/json',
+      Authorization: `Bearer ${apiToken}`
     },
-    body: JSON.stringify({
-      prompt,
-      negative_prompt:
-        'blurry, distorted walls, warped perspective, watermark, text, low quality, artifacts',
-      image_b64: pureBase64,
-      strength,
-      num_steps: 20,
-      guidance: 7.5,
-    }),
+    body: formData
   });
+
+  const contentType = response.headers.get("content-type") || "";
 
   if (!response.ok) {
     const errText = await response.text();
-    throw new Error(`Cloudflare Workers AI error (${response.status}): ${errText.slice(0, 220)}`);
+    throw new Error(
+      `Cloudflare Workers AI error (${response.status}): ${errText.slice(0, 500)}`
+    );
   }
 
-  const contentType = response.headers.get('content-type') || 'image/png';
-  if (contentType.includes('application/json')) {
+  if (contentType.includes("application/json")) {
     const json = await response.json();
+
     if (json?.result?.image) {
       return {
         generatedImageUrl: `data:image/png;base64,${json.result.image}`,
-        promptUsed: prompt,
+        promptUsed: prompt
       };
     }
-    throw new Error(json?.errors?.[0]?.message || 'Cloudflare Workers AI returned unexpected JSON.');
+
+    throw new Error(
+      json?.errors?.[0]?.message ||
+      "Cloudflare returned an unexpected response."
+    );
   }
 
   const arrayBuffer = await response.arrayBuffer();
-  const base64Out = Buffer.from(arrayBuffer).toString('base64');
+  const base64Out = Buffer.from(arrayBuffer).toString("base64");
+
   return {
-    generatedImageUrl: `data:${contentType};base64,${base64Out}`,
-    promptUsed: prompt,
+    generatedImageUrl: `data:${contentType || "image/png"};base64,${base64Out}`,
+    promptUsed: prompt
   };
 }
 
-function parseGradioSseOutput(sseText) {
-  const lines = sseText.split('\n');
-  let lastEvent = '';
-  let lastData = '';
-
-  for (const rawLine of lines) {
-    const line = rawLine.trim();
-    if (line.startsWith('event:')) {
-      lastEvent = line.slice(6).trim();
-    } else if (line.startsWith('data:')) {
-      lastData = line.slice(5).trim();
-    }
-  }
-
-  if (lastEvent === 'error') {
-    throw new Error(`Hugging Face Space error: ${lastData || 'Inference failed'}`);
-  }
-  if (!lastData) {
-    throw new Error('Hugging Face Space returned an empty response.');
-  }
-
-  const parsed = JSON.parse(lastData);
-  if (!Array.isArray(parsed) || !parsed[0]) {
-    throw new Error('Unexpected response payload from Hugging Face Space.');
-  }
-  return parsed;
-}
 
 async function generateWithHuggingFace({ spaceUrl, hfToken, imageDataUrl, preferences, variationIndex }) {
   const headers = { 'Content-Type': 'application/json' };
