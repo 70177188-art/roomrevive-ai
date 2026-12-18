@@ -1,0 +1,56 @@
+# Dependencies
+node_modules/
+.pnp
+.pnp.*
+
+# Production builds
+dist/
+dist-ssr/
+build/
+
+# Environment variables & secrets (never commit real keys)
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+*.crt
+*.p12
+*secret*
+*credentials*
+
+# Private user uploads & generated temp artifacts
+uploads/
+private-uploads/
+public/uploads/
+tmp/
+temp/
+*.tmp
+*.bak
+*.swp
+*.sw?
+
+# Logs & caches
+logs/
+*.log
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+pnpm-debug.log*
+lerna-debug.log*
+.eslintcache
+.vite/
+
+# Vercel deployment folder
+.vercel/
+
+# Editor & OS files
+.vscode/*
+!.vscode/extensions.json
+.idea/
+.DS_Store
+Thumbs.db
+*.suo
+*.ntvs*
+*.njsproj
+*.sln
