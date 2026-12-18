@@ -54,13 +54,19 @@ npm run dev
 
 ---
 
-## Environment Variables (Optional)
+## Environment Variables & Live Hugging Face AI Setup
 
-No environment variables or API keys are required to run or deploy RoomRevive AI in Demo Mode.
+By default, RoomRevive AI runs in **Demo Mode** if no AI backend is configured.
 
-See `.env.example` for optional future configuration:
-- `VITE_AI_API_URL` *(optional)* — Base URL for a future backend AI service. When left unset, the app automatically runs in **Demo Mode** and displays a clear Demo Mode banner.
-- **Security reminder:** Never put private API keys in `VITE_*` variables (which are bundled into frontend JavaScript) and never commit `.env` files to GitHub. Keep real AI provider secrets on a backend server.
+To enable **Live AI Redesign Generation** on Vercel using your custom LoRA model (`Vaneeza090706/roomrevive-interior-lora`):
+
+1. **Create a Hugging Face Space** (Gradio SDK) using the files in the sibling `../huggingface/` folder (`app.py`, `requirements.txt`, `README.md`). Select **ZeroGPU** or GPU hardware so Stable Diffusion 1.5 + LoRA runs fast.
+2. **Add Environment Variables in Vercel** (*Project Settings → Environment Variables*):
+   - `HF_SPACE_URL` = Your Space's direct URL (e.g., `https://vaneeza090706-roomrevive-ai.hf.space`)
+   - `HF_TOKEN` *(optional)* = Your Hugging Face access token if your Space is Private
+3. **Redeploy on Vercel:** The `/api/health`, `/api/rooms/analyze`, and `/api/rooms/generate-concept` serverless functions will automatically switch the app from Demo Mode to **Live AI Connected**.
+
+- **Security reminder:** Keep `HF_SPACE_URL` and `HF_TOKEN` as server-side Vercel environment variables (not `VITE_*`), and never commit `.env` files to GitHub.
 
 ---
 

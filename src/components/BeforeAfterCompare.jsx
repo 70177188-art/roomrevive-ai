@@ -5,22 +5,26 @@ export function BeforeAfterCompare({ originalUrl, fileName, concept }) {
   const [viewMode, setViewMode] = useState('slider'); // 'slider' | 'side-by-side'
   const [splitPercent, setSplitPercent] = useState(52);
 
+  const hasLiveAiImage = Boolean(concept.generatedImageUrl) && !concept.isSimulated;
+  const afterSrc = hasLiveAiImage ? concept.generatedImageUrl : originalUrl;
   const { filterCss, washColor, swatches } = concept.previewTreatment;
 
   const renderConceptOverlay = () => (
     <>
-      <div
-        className="compare-after-wash"
-        style={{ backgroundColor: washColor, mixBlendMode: 'soft-light' }}
-      />
+      {!hasLiveAiImage && (
+        <div
+          className="compare-after-wash"
+          style={{ backgroundColor: washColor, mixBlendMode: 'soft-light' }}
+        />
+      )}
       <div className="compare-mood-overlay">
         <div style={{ display: 'flex', justifyContent: 'flex-end' }}>
           <span className="compare-label-pill right">
-            Illustrative Concept Example
+            {hasLiveAiImage ? 'AI Redesigned Concept' : 'Illustrative Concept Example'}
           </span>
         </div>
         <div className="concept-swatch-strip">
-          <span>Applied Palette:</span>
+          <span>{hasLiveAiImage ? 'Target Palette:' : 'Applied Palette:'}</span>
           {swatches.map((hex) => (
             <span
               key={hex}
@@ -39,7 +43,9 @@ export function BeforeAfterCompare({ originalUrl, fileName, concept }) {
         <div>
           <strong style={{ fontSize: '1.02rem' }}>Before &amp; After Comparison</strong>
           <div style={{ fontSize: '0.84rem', color: 'var(--text-slate)' }}>
-            Compare your original photograph with the simulated style &amp; palette concept preview.
+            {hasLiveAiImage
+              ? 'Compare your original photograph with the live AI-generated RoomRevive LoRA redesign.'
+              : 'Compare your original photograph with the simulated style & palette concept preview.'}
           </div>
         </div>
 
@@ -70,15 +76,15 @@ export function BeforeAfterCompare({ originalUrl, fileName, concept }) {
               <span className="compare-label-pill">Original Photo</span>
             </div>
 
-            {/* Clipped overlay layer: Illustrative Concept Preview */}
+            {/* Clipped overlay layer: Live AI Image or Illustrative Concept Preview */}
             <div
               className="compare-layer"
               style={{ clipPath: `inset(0 0 0 ${splitPercent}%)` }}
             >
               <img
-                src={originalUrl}
-                alt={`Illustrative concept preview for ${fileName}`}
-                style={{ filter: filterCss }}
+                src={afterSrc}
+                alt={`${hasLiveAiImage ? 'AI redesigned' : 'Illustrative'} concept for ${fileName}`}
+                style={{ filter: hasLiveAiImage ? 'none' : filterCss }}
               />
               {renderConceptOverlay()}
             </div>
@@ -92,7 +98,7 @@ export function BeforeAfterCompare({ originalUrl, fileName, concept }) {
           </div>
 
           <label className="sr-only" htmlFor="compare-range">
-            Slide to compare original photo and illustrative design concept
+            Slide to compare original photo and design concept
           </label>
           <input
             id="compare-range"
@@ -113,9 +119,9 @@ export function BeforeAfterCompare({ originalUrl, fileName, concept }) {
 
           <div className="compare-pane">
             <img
-              src={originalUrl}
-              alt={`Illustrative concept preview for ${fileName}`}
-              style={{ filter: filterCss }}
+              src={afterSrc}
+              alt={`${hasLiveAiImage ? 'AI redesigned' : 'Illustrative'} concept for ${fileName}`}
+              style={{ filter: hasLiveAiImage ? 'none' : filterCss }}
             />
             {renderConceptOverlay()}
           </div>

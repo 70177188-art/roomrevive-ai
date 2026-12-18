@@ -1,8 +1,8 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { DesignResults } from './components/DesignResults';
 import { Footer } from './components/Footer';
 import { HomeSection } from './components/HomeSection';
-import { ArrowLeftIcon, AlertIcon } from './components/Icons';
+import { ArrowLeftIcon, AlertIcon, SparklesIcon } from './components/Icons';
 import { Navbar } from './components/Navbar';
 import { RoomAnalysis } from './components/RoomAnalysis';
 import { RoomPreferences } from './components/RoomPreferences';
@@ -10,6 +10,7 @@ import { RoomUpload } from './components/RoomUpload';
 import { StudioStepper } from './components/StudioStepper';
 import {
   analyzeRoomPhoto,
+  checkAiServiceStatus,
   generateDesignConcept,
   getServiceModeInfo,
 } from './services/designService';
@@ -45,6 +46,17 @@ export function App() {
   const [isGenerating, setIsGenerating] = useState(false);
   const [generationError, setGenerationError] = useState('');
   const [variationCount, setVariationCount] = useState(1);
+  const [liveStatus, setLiveStatus] = useState(null);
+
+  useEffect(() => {
+    let active = true;
+    checkAiServiceStatus().then((status) => {
+      if (active) setLiveStatus(status);
+    });
+    return () => {
+      active = false;
+    };
+  }, []);
 
   const scrollToSection = (sectionId) => {
     setActiveNavSection(sectionId);
@@ -155,7 +167,7 @@ export function App() {
   if (imageMeta && analysis) maxReachableStep = 3;
   if (imageMeta && concept) maxReachableStep = 4;
 
-  const serviceMode = getServiceModeInfo();
+  const serviceMode = getServiceModeInfo(liveStatus);
 
   return (
     <div className="app-root">
@@ -166,10 +178,19 @@ export function App() {
         onStartDesigning={() => enterStudio(imageMeta ? studioStep : 1)}
       />
 
-      {serviceMode.isDemoMode && (
+      {serviceMode.isDemoMode ? (
         <div className="demo-mode-strip" role="status" aria-live="polite">
           <div className="container demo-mode-strip-inner">
             <AlertIcon size={16} />
+            <span>
+              <strong>{serviceMode.label}:</strong> {serviceMode.description}
+            </span>
+          </div>
+        </div>
+      ) : (
+        <div className="live-mode-strip" role="status" aria-live="polite">
+          <div className="container demo-mode-strip-inner">
+            <SparklesIcon size={16} />
             <span>
               <strong>{serviceMode.label}:</strong> {serviceMode.description}
             </span>
@@ -202,7 +223,11 @@ export function App() {
                   </h1>
                 </div>
 
-                <span className="badge-amber">Frontend Prototype • Simulated AI Previews</span>
+                <span className={serviceMode.isDemoMode ? 'badge-amber' : 'badge-sage'}>
+                  {serviceMode.isDemoMode
+                    ? 'Demo Mode • Simulated AI Previews'
+                    : 'Live AI • RoomRevive LoRA'}
+                </span>
               </div>
 
               <StudioStepper
@@ -258,7 +283,7 @@ export function App() {
         )}
       </main>
 
-      <Footer />
+      <Footer serviceMode={serviceMode} />
     </div>
   );
 }

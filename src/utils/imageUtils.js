@@ -211,3 +211,34 @@ export function loadSampleRoomImage(url, label) {
     img.src = url;
   });
 }
+
+/**
+ * Resizes and converts any room image (uploaded or sample asset) into a compact JPEG data URL
+ * so payloads sent to Vercel Serverless Functions stay well below request size limits.
+ */
+export function prepareImageForApi(previewUrl, maxSide = 896) {
+  return new Promise((resolve, reject) => {
+    const img = new Image();
+    img.crossOrigin = 'anonymous';
+    img.onload = () => {
+      const scale = Math.min(maxSide / Math.max(img.naturalWidth, img.naturalHeight), 1);
+      const targetW = Math.max(64, Math.round(img.naturalWidth * scale));
+      const targetH = Math.max(64, Math.round(img.naturalHeight * scale));
+
+      const canvas = document.createElement('canvas');
+      canvas.width = targetW;
+      canvas.height = targetH;
+      const ctx = canvas.getContext('2d');
+      if (!ctx) {
+        resolve(previewUrl);
+        return;
+      }
+      ctx.drawImage(img, 0, 0, targetW, targetH);
+      resolve(canvas.toDataURL('image/jpeg', 0.88));
+    };
+    img.onerror = () => {
+      reject(new Error('Unable to prepare image for AI processing.'));
+    };
+    img.src = previewUrl;
+  });
+}

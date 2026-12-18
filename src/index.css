@@ -241,6 +241,14 @@ a {
   padding: 0.55rem 0;
 }
 
+.live-mode-strip {
+  background-color: var(--bg-sage-tint);
+  border-bottom: 1px solid var(--border-sage);
+  color: var(--sage-deep);
+  font-size: 0.84rem;
+  padding: 0.55rem 0;
+}
+
 .demo-mode-strip-inner {
   display: flex;
   align-items: center;

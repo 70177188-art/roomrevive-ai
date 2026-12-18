@@ -21,7 +21,11 @@ export function RoomAnalysis({
             with clearly labeled simulated interior insights.
           </p>
         </div>
-        {analysis && <span className="badge-amber">Simulated AI Insights</span>}
+        {analysis && (
+          <span className={analysis.isSimulated ? 'badge-amber' : 'badge-sage'}>
+            {analysis.isSimulated ? 'Simulated AI Insights' : 'Live AI Pre-Analysis'}
+          </span>
+        )}
       </div>
 
       {errorMessage && (
@@ -53,12 +57,15 @@ export function RoomAnalysis({
         analysis &&
         imageMeta && (
           <>
-            <div className="alert alert-warning" role="note">
+            <div className={`alert ${analysis.isSimulated ? 'alert-warning' : 'alert-info'}`} role="note">
               <AlertIcon />
               <div>
-                <strong>Prototype Transparency Notice:</strong> This panel displays real pixel
-                dimensions from your uploaded image alongside{' '}
-                <strong>simulated AI interior insights</strong>.{' '}
+                <strong>
+                  {analysis.isSimulated ? 'Demo Mode Notice:' : 'Measurement Accuracy Note:'}
+                </strong>{' '}
+                {analysis.isSimulated
+                  ? 'This panel displays real pixel dimensions from your uploaded image alongside simulated AI interior insights. '
+                  : 'Connected to RoomRevive LoRA pre-analysis with real pixel metadata from your uploaded photo. '}
                 {analysis.measurementDisclaimer}
               </div>
             </div>
@@ -127,7 +134,9 @@ export function RoomAnalysis({
                     <article key={insight.title} className="insight-card">
                       <div className="insight-card-head">
                         <strong>{insight.title}</strong>
-                        <span className="badge-amber">{insight.tag}</span>
+                        <span className={analysis.isSimulated ? 'badge-amber' : 'badge-sage'}>
+                          {insight.tag}
+                        </span>
                       </div>
                       <p>{insight.detail}</p>
                     </article>

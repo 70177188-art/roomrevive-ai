@@ -31,8 +31,9 @@ export function DesignResults({
           </p>
         </div>
         {concept && (
-          <span className="badge-amber">
-            Illustrative Example • Variation #{concept.variationIndex}
+          <span className={concept.isSimulated ? 'badge-amber' : 'badge-sage'}>
+            {concept.isSimulated ? 'Illustrative Example' : 'Live AI Output'} • Variation #
+            {concept.variationIndex}
           </span>
         )}
       </div>
@@ -64,7 +65,7 @@ export function DesignResults({
         concept &&
         imageMeta && (
           <>
-            <div className="alert alert-warning" role="note">
+            <div className={`alert ${concept.isSimulated ? 'alert-warning' : 'alert-info'}`} role="note">
               <AlertIcon />
               <div>{concept.disclaimer}</div>
             </div>
@@ -139,10 +140,12 @@ export function DesignResults({
                     marginBottom: '0.65rem',
                   }}
                 >
-                  <h3 style={{ margin: 0 }}>Illustrative Concept Direction</h3>
+                  <h3 style={{ margin: 0 }}>
+                    {concept.isSimulated ? 'Illustrative Concept Direction' : 'AI Concept Direction'}
+                  </h3>
                   <span className="badge-sage">
                     <SparklesIcon size={13} />
-                    Simulated Guide
+                    {concept.isSimulated ? 'Simulated Guide' : 'RoomRevive LoRA'}
                   </span>
                 </div>
 

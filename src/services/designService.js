@@ -1,15 +1,13 @@
 import { COLOR_PALETTES, DESIGN_STYLES } from '../data/designOptions';
+import { prepareImageForApi } from '../utils/imageUtils';
 
 const configuredApiBase = (import.meta.env.VITE_AI_API_URL || '').trim().replace(/\/+$/, '');
 
 /**
- * Future-AI-API-ready service configuration.
- * Runs cleanly in browser Demo Mode when VITE_AI_API_URL is not configured,
- * requiring no local backend or API keys for Vercel / static hosting.
- *
- * To connect a real backend later:
- * 1. Set VITE_AI_API_URL in your deployment environment variables (never commit secrets).
- * 2. Wire fetch() calls inside analyzeRoomPhoto() and generateDesignConcept() when isAiConfigured() is true.
+ * Service configuration supporting:
+ * 1. Same-origin Vercel Serverless Functions (/api/health, /api/rooms/*) connected to Hugging Face Space
+ * 2. Optional external backend via VITE_AI_API_URL
+ * 3. Automatic browser Demo Mode fallback when no AI backend is configured
  */
 export const AI_INTEGRATION_CONFIG = {
   apiBaseUrl: configuredApiBase,
@@ -18,23 +16,56 @@ export const AI_INTEGRATION_CONFIG = {
   generatePath: 'rooms/generate-concept',
 };
 
+let cachedLiveHealth = null;
+
 export function isAiConfigured() {
-  return Boolean(AI_INTEGRATION_CONFIG.apiBaseUrl);
+  return Boolean(AI_INTEGRATION_CONFIG.apiBaseUrl || cachedLiveHealth?.aiConfigured);
 }
 
-export function getServiceModeInfo() {
-  if (isAiConfigured()) {
+/**
+ * Checks /api/health on Vercel to detect if HF_SPACE_URL is configured on the server.
+ * Safely falls back to Demo Mode if unavailable (e.g., pure Vite dev or unconfigured Vercel).
+ */
+export async function checkAiServiceStatus() {
+  if (AI_INTEGRATION_CONFIG.apiBaseUrl) {
+    cachedLiveHealth = {
+      aiConfigured: true,
+      mode: 'external-api',
+      model: 'Configured External AI Endpoint',
+    };
+    return cachedLiveHealth;
+  }
+
+  try {
+    const res = await fetch('/api/health', { method: 'GET' });
+    const contentType = res.headers.get('content-type') || '';
+    if (!res.ok || !contentType.includes('application/json')) {
+      cachedLiveHealth = { aiConfigured: false, mode: 'demo-mode' };
+      return cachedLiveHealth;
+    }
+    const data = await res.json();
+    cachedLiveHealth = data;
+    return data;
+  } catch {
+    cachedLiveHealth = { aiConfigured: false, mode: 'demo-mode' };
+    return cachedLiveHealth;
+  }
+}
+
+export function getServiceModeInfo(liveStatus = cachedLiveHealth) {
+  if (AI_INTEGRATION_CONFIG.apiBaseUrl || liveStatus?.aiConfigured) {
+    const modelName = liveStatus?.model || 'RoomRevive AI Model';
     return {
       isDemoMode: false,
-      label: 'AI Service Configured',
-      description: 'Connected to configured external AI service endpoint.',
+      label: 'Live AI Connected',
+      description: `Powered by ${modelName} via Hugging Face Space.`,
     };
   }
   return {
     isDemoMode: true,
-    label: 'Demo Mode (No Backend Connected)',
+    label: 'Demo Mode (No AI Backend Configured)',
     description:
-      'No external AI service is configured. Room uploads and pixel checks run locally in your browser, and design previews are simulated examples.',
+      'No Hugging Face Space URL is configured yet. Room uploads and pixel checks run locally in your browser, and design previews are simulated examples.',
   };
 }
 
@@ -93,21 +124,40 @@ const STYLE_CURATIONS = {
   },
 };
 
+function resolveApiEndpoint(path) {
+  if (AI_INTEGRATION_CONFIG.apiBaseUrl) {
+    return `${AI_INTEGRATION_CONFIG.apiBaseUrl}/${path}`;
+  }
+  return `/api/${path}`;
+}
+
 /**
  * Analyzes the uploaded room photo.
- * Uses the configured remote AI endpoint when VITE_AI_API_URL is set,
+ * Uses the configured Vercel/Hugging Face AI endpoint when configured,
  * otherwise runs in browser Demo Mode with real pixel metadata + simulated insights.
  */
 export async function analyzeRoomPhoto({ imageMeta, preferences }) {
   if (isAiConfigured()) {
-    const endpoint = `${AI_INTEGRATION_CONFIG.apiBaseUrl}/${AI_INTEGRATION_CONFIG.analyzePath}`;
+    const endpoint = resolveApiEndpoint(AI_INTEGRATION_CONFIG.analyzePath);
     const response = await fetch(endpoint, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ imageMeta, preferences }),
+      body: JSON.stringify({
+        imageMeta: {
+          width: imageMeta.width,
+          height: imageMeta.height,
+          aspectRatioLabel: imageMeta.aspectRatioLabel,
+          orientation: imageMeta.orientation,
+          brightnessLabel: imageMeta.brightnessLabel,
+          brightnessScore: imageMeta.brightnessScore,
+          dominantColors: imageMeta.dominantColors,
+        },
+        preferences,
+      }),
     });
     if (!response.ok) {
-      throw new Error(`AI analysis service returned HTTP ${response.status}.`);
+      const errData = await response.json().catch(() => ({}));
+      throw new Error(errData.error || `AI analysis service returned HTTP ${response.status}.`);
     }
     return response.json();
   }
@@ -177,19 +227,30 @@ export async function analyzeRoomPhoto({ imageMeta, preferences }) {
 
 /**
  * Generates an interior design concept preview.
- * Uses the configured remote AI endpoint when VITE_AI_API_URL is set,
+ * Uses the configured Vercel/Hugging Face AI endpoint when configured,
  * otherwise runs in browser Demo Mode with clearly labeled illustrative previews.
  */
 export async function generateDesignConcept({ imageMeta, analysis, preferences, variationIndex = 1 }) {
   if (isAiConfigured()) {
-    const endpoint = `${AI_INTEGRATION_CONFIG.apiBaseUrl}/${AI_INTEGRATION_CONFIG.generatePath}`;
+    const endpoint = resolveApiEndpoint(AI_INTEGRATION_CONFIG.generatePath);
+    const imageDataUrl = await prepareImageForApi(imageMeta.previewUrl);
     const response = await fetch(endpoint, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ imageMeta, analysis, preferences, variationIndex }),
+      body: JSON.stringify({
+        imageDataUrl,
+        imageMeta: {
+          width: imageMeta.width,
+          height: imageMeta.height,
+        },
+        analysis,
+        preferences,
+        variationIndex,
+      }),
     });
     if (!response.ok) {
-      throw new Error(`AI generation service returned HTTP ${response.status}.`);
+      const errData = await response.json().catch(() => ({}));
+      throw new Error(errData.error || `AI generation service returned HTTP ${response.status}.`);
     }
     return response.json();
   }

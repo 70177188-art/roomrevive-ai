@@ -1,8 +1,8 @@
 import React from 'react';
 import { getServiceModeInfo } from '../services/designService';
 
-export function Footer() {
-  const serviceMode = getServiceModeInfo();
+export function Footer({ serviceMode }) {
+  const mode = serviceMode || getServiceModeInfo();
 
   return (
     <footer className="site-footer">
@@ -12,9 +12,9 @@ export function Footer() {
           Interior Design Studio built with React, Vite &amp; CSS.
         </div>
         <div>
-          {serviceMode.isDemoMode
-            ? 'Running in Demo Mode (no backend connected) — simulated concepts are labeled as examples.'
-            : 'External AI service endpoint configured.'}
+          {mode.isDemoMode
+            ? 'Running in Demo Mode (no AI backend configured) — simulated concepts are labeled as examples.'
+            : `${mode.label} — ${mode.description}`}
         </div>
       </div>
     </footer>
